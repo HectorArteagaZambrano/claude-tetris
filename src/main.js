@@ -27,5 +27,6 @@
   store.subscribe(syncLoop);
 
   Tetris.bindInput(store);
+  Tetris.bindTheme(render); // al cambiar de tema se redibuja el tablero
   store.dispatch(Tetris.actions.restart());
 })((window.Tetris = window.Tetris || {}));
