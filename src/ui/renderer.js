@@ -5,7 +5,6 @@
   const { COLS, ROWS, BLOCK, COLORS } = Tetris;
   const { forEachCell } = Tetris.board;
 
-  const GRID_COLOR = '#22222e';
   const HIGHLIGHT_COLOR = 'rgba(255,255,255,0.12)';
   const GHOST_ALPHA = 0.2;
   const NEXT_GRID_SIZE = 4; // la pieza siguiente se centra en una rejilla de 4x4
@@ -24,7 +23,7 @@
     }
 
     function drawGrid() {
-      ctx.strokeStyle = GRID_COLOR;
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       for (let c = 1; c < COLS; c++) {
