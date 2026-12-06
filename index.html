@@ -53,6 +53,17 @@
     </div>
   </div>
 
-  <script src="game.js"></script>
+  <!-- Scripts clásicos (sin módulos) para poder abrir index.html con doble clic. El orden importa. -->
+  <script src="src/redux/createStore.js"></script>
+  <script src="src/game/constants.js"></script>
+  <script src="src/game/board.js"></script>
+  <script src="src/store/actions.js"></script>
+  <script src="src/store/reducer.js"></script>
+  <script src="src/store/selectors.js"></script>
+  <script src="src/ui/renderer.js"></script>
+  <script src="src/ui/hud.js"></script>
+  <script src="src/ui/input.js"></script>
+  <script src="src/ui/gameLoop.js"></script>
+  <script src="src/main.js"></script>
 </body>
 </html>

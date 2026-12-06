@@ -20,7 +20,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
-    - [3. `game.js`](#3-gamejs)
+    - [3. `src/` — lógica con Redux implementado a mano](#3-src--lógica-con-redux-implementado-a-mano)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -90,7 +90,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de `index.html`, `style.css` y el código en `src/`:
 
 ### 1. `index.html`
 
@@ -104,39 +104,34 @@ Define la estructura visual:
 
 Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
 
-### 3. `game.js`
+### 3. `src/` — lógica con Redux implementado a mano
 
-Contiene toda la lógica del juego. A grandes rasgos:
+El código está dividido en capas y todo cambio de estado pasa por `store.dispatch(action)`:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
-- **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
-- **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
-- **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
-- **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
-- **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
-- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **`src/redux/createStore.js`**: mini-Redux propio (`getState`, `dispatch`, `subscribe`).
+- **`src/game/`**: constantes y lógica pura del tablero (`collides`, `rotatePiece` con wall kicks, `mergePiece`, `clearFullRows`, `landingY`).
+- **`src/store/`**: acciones (`actions.js`), reducer con las reglas del juego (`reducer.js`) y selectores (`selectors.js`, p. ej. la ghost piece).
+- **`src/ui/`**: render en canvas, marcador/overlay, entrada de teclado y bucle de gravedad. Solo leen el estado y despachan acciones.
+- **`src/main.js`**: crea el store y conecta todo.
+
+Reglas conservadas: puntuación `[0, 100, 300, 500, 800] × nivel`, hard drop +2 por celda, soft drop +1 por fila, nivel cada 10 líneas y velocidad `max(100, 1000 − (level − 1) × 90)` ms.
+
+Se usan scripts clásicos con un namespace global `Tetris` (en vez de módulos ES) para que `index.html` siga abriéndose con doble clic.
 
 ### Flujo del juego
 
 ```
-init()
-  ├─ createBoard()                  → matriz vacía
-  ├─ next = randomPiece()
-  ├─ spawn()                        → mueve next a current y genera nueva next
-  └─ requestAnimationFrame(loop)
-        ↓
-   loop(timestamp)
-     ├─ acumula dt
-     ├─ si dt ≥ dropInterval → baja la pieza o llama a lockPiece()
-     ├─ draw()  (grid + tablero + ghost + pieza actual)
-     └─ requestAnimationFrame(loop)
+teclado / botón ─▶ action creator ─▶ store.dispatch ─▶ gameReducer (puro) ─▶ nuevo estado
+                                                                                 │
+                                          subscribe ◀────────────────────────────┘
+                                             ├─ renderer: dibuja tablero y siguiente pieza
+                                             ├─ hud: marcador y overlay (pausa / game over)
+                                             └─ gameLoop: arranca/para según state.status
 
-   keydown → mover / rotar / soft-drop / hard-drop / pausa
+gameLoop (requestAnimationFrame) ─▶ acumula tiempo ─▶ dispatch(tick) cada dropInterval
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando la pieza que aparece ya colisiona, el reducer pasa `status` a `gameover` y el overlay se muestra.
 
 ---
 
@@ -158,15 +153,20 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
-└── README.md
+└── src/
+    ├── main.js     # Punto de entrada
+    ├── redux/      # createStore (Redux manual)
+    ├── game/       # Constantes y lógica pura del tablero
+    ├── store/      # Acciones, reducer y selectores
+    └── ui/         # Renderer, HUD, input y game loop
+
 ```
 
 ---
 
 ## Personalización
 
-Algunos parámetros fáciles de tunear en `game.js`:
+Algunos parámetros fáciles de tunear en `src/game/constants.js`:
 
 | Constante      | Significado                              | Por defecto           |
 | -------------- | ---------------------------------------- | --------------------- |
