@@ -24,7 +24,7 @@
     '#ba68c8', // T - purple
     '#81c784', // S - green
     '#e57373', // Z - red
-    '#7986cb', // J - indigo
+    '#90caf9', // J - pale blue
     '#ffb74d', // L - orange
   ];
 
